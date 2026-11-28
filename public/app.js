@@ -98,6 +98,7 @@ function clearRun() {
   document.body.dataset.view = "start";
   show("workspace", false); show("start"); show("run-error", false); show("new-analysis", false);
   markDemo("");
+  fillRecent();  // the home list is otherwise loaded once per page, so a result shared just now wouldn't show
   window.scrollTo(0, 0);
   $("text").focus();
 }
@@ -423,10 +424,10 @@ function renderResults() {
       h("button", { type: "button", class: "btn", onclick: downloadReport }, "Download report (.md)"),
       h("button", { type: "button", class: "btn", onclick: (e) => downloadPdf(e.currentTarget) }, "Download PDF"),
       meta.sharing && !S.saved ? h("button", {
-        type: "button", class: "btn", disabled: !!S.shared, onclick: (e) => shareRun(e.currentTarget),
-        title: "Adds this result to the samples on the home page, for anyone to open. Your diagram image is not shared.",
+        type: "button", class: "btn", id: "share-btn", disabled: !!S.shared, onclick: askShare, "aria-controls": "share-panel",
       }, S.shared ? "Shared as a sample" : "Share as a sample") : null,
-      h("button", { type: "button", class: "btn primary", onclick: clearRun }, "Analyze another")));
+      h("button", { type: "button", class: "btn primary", onclick: clearRun }, "Analyze another")),
+    h("div", { class: "share-panel", id: "share-panel", role: "region", "aria-label": "Share as a sample", hidden: true }));
 
   const imgCard = S.demo_image ? h("div", { class: "card section" }, h("h2", {}, "Diagram analyzed"),
     h("img", { class: "figure", src: S.demo_image, alt: "The diagram that was analyzed" })) : null;
@@ -647,14 +648,31 @@ async function openDemo(name) {
   } catch { $("input-error").textContent = "That example isn't available right now."; show("input-error"); }
 }
 
-async function shareRun(btn) {
-  if (!confirm("Share this result as a sample? Anyone visiting ArchTwin can open it, including your text description. Your diagram image is not shared.")) return;
-  btn.disabled = true;
+// Share: the confirm, errors and result show in a panel under the buttons, not in browser dialogs.
+function askShare() {
+  const panel = $("share-panel");
+  const yes = h("button", { type: "button", class: "btn primary small", onclick: () => shareRun(yes) }, "Share it");
+  panel.replaceChildren(
+    h("p", {}, "Add this result to the samples on the home page? Anyone visiting ArchTwin can open it, including "
+      + "your text description. Your diagram image is not shared."),
+    h("p", { class: "error", id: "share-error", role: "alert", hidden: true }),
+    h("span", { class: "share-buttons" }, yes,
+      h("button", { type: "button", class: "btn ghost small", onclick: () => { panel.hidden = true; $("share-btn").focus(); } }, "Cancel")));
+  panel.hidden = false;
+  yes.focus();
+}
+
+async function shareRun(yes) {
+  yes.disabled = true; yes.textContent = "Sharing…"; show("share-error", false);
   try {
     await api(`/api/share/${S.run_id}`, {});
     S.shared = true; save();
-    btn.textContent = "Shared as a sample";
-  } catch (e) { btn.disabled = false; alert(e.message); }
+    $("share-btn").disabled = true; $("share-btn").textContent = "Shared as a sample";
+    $("share-panel").replaceChildren(h("p", { role: "status" }, "Shared. It's on the home page under “Recently shared by visitors”."));
+  } catch (e) {
+    yes.disabled = false; yes.textContent = "Try again";
+    $("share-error").textContent = e.message; show("share-error");
+  }
 }
 
 async function openShared(id) {
