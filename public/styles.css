@@ -351,6 +351,9 @@ main { flex: 1; }
 .foot { width: 100%; max-width: 1240px; margin: 48px auto 0; padding: 20px; font-size: 12.5px; }
 
 .result-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.share-panel { flex-basis: 100%; padding: 14px 16px; border-radius: 12px; background: var(--brand-tint); font-size: 14px; }
+.share-panel .error { margin-top: 8px; }
+.share-buttons { display: flex; gap: 8px; margin-top: 12px; }
 .arch > p { font-size: 13.5px; margin-bottom: 12px; }
 .arch-grid { display: grid; gap: 12px; }
 /* Diagrams stay light in both themes (like the analyzed-diagram image), so the PDF matches the screen. */
@@ -362,7 +365,7 @@ main { flex: 1; }
 /* Print / Save as PDF: just the result, on white, with every detail row open */
 /* Download PDF: a light, static copy of the results (built by html2pdf from a clone tagged .pdf). */
 .pdf { background: #fff; color: var(--ink); font-family: var(--font); --canvas: #fff; --sunken: #f2f2f2; }
-.pdf .result-buttons, .pdf .toggle { display: none !important; }
+.pdf .result-buttons, .pdf .toggle, .pdf .share-panel { display: none !important; }
 .pdf .segmented button:not([aria-selected="true"]) { display: none; }  /* name the exported plan only */
 .pdf .segmented, .pdf .segmented button[aria-selected="true"] { background: none; box-shadow: none; padding-left: 0; }
 .pdf .segmented button[aria-selected="true"], .pdf .segmented button[aria-selected="true"] small { color: #33364A; font-size: 1.05rem; }
