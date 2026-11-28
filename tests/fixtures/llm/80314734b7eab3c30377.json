@@ -1,0 +1,5 @@
+{
+ "model": "claude-haiku",
+ "text": "{\"questions\": [{\"question\": \"How much data will the SQL database store?\", \"why\": \"sizes the database storage and may change the vCore tier needed\", \"options\": [\"Under 100 GB\", \"100-500 GB\", \"Over 500 GB\"], \"components\": [\"c3\"]}, {\"question\": \"Is this production with high-availability requirements, or dev/test?\", \"why\": \"decides whether redundancy, zone spread and node count are needed\", \"options\": [\"Production, needs high availability\", \"Production, downtime acceptable\", \"Dev/test\"], \"components\": [\"c1\", \"c2\", \"c3\", \"c4\"]}]}",
+ "cost": 0.0001922
+}

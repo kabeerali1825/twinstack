@@ -45,6 +45,9 @@ that still meet the stated requirements. Consider:
 - a smaller, newer or cheaper SKU of the same service (newer VM generations, AMD 'as' sizes, Burstable for light load,
   a lower tier such as Redis Premium -> Standard when Premium features aren't needed).
 Do NOT propose region moves, reservations, savings plans or Spot: other steps handle those.
+Propose only what Azure bills through its own meters (the service list below). Per-user licences bought through
+Microsoft 365 or the Power BI admin portal (Power BI Pro, Premium Per User) are not Azure meters and can't be priced
+here: don't propose them.
 If a component has no sensible cheaper option, propose nothing for it. Never re-propose an idea listed in
 "rejected_before"; if nothing else fits, propose nothing.
 Components work together (see "architecture"). If an alternative also makes other components unnecessary (Container Apps

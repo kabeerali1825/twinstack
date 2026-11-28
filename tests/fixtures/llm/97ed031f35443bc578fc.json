@@ -1,0 +1,5 @@
+{
+ "model": "claude-sonnet-5-5",
+ "text": "{\"findings\":[{\"option_id\":\"c1.r1a1\",\"rule_id\":\"container-apps-consumption-size\",\"reason\":\"The alternative sizes replicas at 2 vCPU/4 GiB on the Consumption profile, which is within the 4 vCPU/8 GiB cap, so this is fine; however it replaces D4s_v5 nodes without any rule violation, so no flag applies here.\"}]}\n\nCorrection: I should not list something to say it is fine. The correct answer is an empty findings list.\n\n{\"findings\":[]}",
+ "cost": 0.0135674
+}
