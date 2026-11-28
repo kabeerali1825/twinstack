@@ -427,6 +427,7 @@ function renderResults() {
         type: "button", class: "btn", id: "share-btn", disabled: !!S.shared, onclick: askShare, "aria-controls": "share-panel",
       }, S.shared ? "Shared as a sample" : "Share as a sample") : null,
       h("button", { type: "button", class: "btn primary", onclick: clearRun }, "Analyze another")),
+    h("p", { class: "error action-error", id: "pdf-error", role: "alert", hidden: true }),
     h("div", { class: "share-panel", id: "share-panel", role: "region", "aria-label": "Share as a sample", hidden: true }));
 
   const imgCard = S.demo_image ? h("div", { class: "card section" }, h("h2", {}, "Diagram analyzed"),
@@ -608,7 +609,7 @@ function reportMarkdown() {
 let pdfLib = null;
 async function downloadPdf(btn) {
   const text = btn.textContent;
-  btn.disabled = true; btn.textContent = "Making PDF…";
+  btn.disabled = true; btn.textContent = "Making PDF…"; show("pdf-error", false);
   try {
     pdfLib ||= await new Promise((ok, fail) => document.head.append(h("script", {
       src: "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js",
@@ -628,7 +629,9 @@ async function downloadPdf(btn) {
       jsPDF: { unit: "mm", format: "a4" }, pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".commit-figs", ".arch-box", "li"] },
     }).from(copy).save();
   } catch (e) {
-    alert(`The PDF couldn't be made (${e.message}). Download the report (.md) instead.`);
+    $("pdf-error").replaceChildren(`The PDF couldn't be made (${e.message}). `,
+      h("button", { type: "button", class: "link", onclick: downloadReport }, "Download the report (.md)"), " instead.");
+    show("pdf-error");
   } finally {
     btn.disabled = false; btn.textContent = text;
   }
