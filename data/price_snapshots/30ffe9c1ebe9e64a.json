@@ -1,0 +1,4 @@
+{
+ "filter": "serviceName eq 'SQL Database' and armRegionName eq 'westeurope' and productName eq 'SQL Database General Purpose - Serverless - Compute Gen5' and skuName eq 'vCore'",
+ "items": []
+}
