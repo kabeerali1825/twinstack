@@ -172,6 +172,23 @@ def _license_for(pick: MeterPick, option: Option) -> MeterPick | None:
                      global_meter=True, scope="global")
 
 
+def _app_gateway_v2(o: Option, instances: float) -> bool:
+    """Application Gateway v2 bills a fixed cost once per gateway (not per instance) plus capacity units, and each
+    instance reserves 10 capacity units even with no traffic (learn.microsoft.com/azure/application-gateway/
+    understanding-pricing). The model got this wrong both ways. Returns True if it changed anything.
+    ponytail: the component count is read as instances of one gateway; autoscale with minimum 0 isn't modelled."""
+    fixed = [m for m in o.meters if m.service == "Application Gateway" and m.meter.endswith("Fixed Cost")]
+    units = [m for m in o.meters if m.service == "Application Gateway" and m.meter.endswith("Capacity Units")]
+    if not fixed:
+        return False
+    before = [(m.qty) for m in fixed + units]
+    for m in fixed:
+        m.qty = 1
+    for m in units:
+        m.qty = max(m.qty, 10 * instances)
+    return before != [m.qty for m in fixed + units]
+
+
 ZONE = re.compile(r"zone[- ]?redundan", re.I)
 ZONE_OFF = re.compile(r"\b(no|not|non|without)[- ]zone|zone[- ]?redundan\w*\W{0,3}(false|disabled|off|no)\b", re.I)
 
@@ -186,7 +203,9 @@ def _unstated_zone_redundancy(o: Option) -> str:
     as a 'placeholder' the model meant to remove. Returns the dropped meter names."""
     if _zone_redundant(o.details):
         return ""
-    zr = [m for m in o.meters if m.service == "SQL Database" and m.meter.startswith("Zone Redundancy")]
+    # Both the compute meter ('Zone Redundancy vCore') and the storage sku ('General Purpose Zone Redundancy'); a
+    # dropped storage meter is re-added by code at the regular rate when a size is stated.
+    zr = [m for m in o.meters if m.service == "SQL Database" and "Zone Redundancy" in f"{m.meter} {m.sku}"]
     o.meters = [m for m in o.meters if m not in zr]
     return ", ".join(m.meter for m in zr)
 
@@ -299,6 +318,9 @@ def run(state: RunState) -> None:
         o.meters = list(merged.values())
         if dropped := _unstated_zone_redundancy(o):
             state.log("Pricer", "warn", f"{o.id}: dropped {dropped}: zone redundancy isn't in the details")
+        if _app_gateway_v2(o, comps[o.component_id].quantity):
+            state.log("Pricer", "warn", f"{o.id}: set the fixed cost to once per gateway and at least 10 capacity "
+                                        f"units per instance (Application Gateway v2 billing rules)")
         serverless = any("Serverless" in m.product for m in o.meters)  # its price includes the SQL license
         if o.meters and not serverless and not any("License" in m.product for m in o.meters):
             licenses = {}
