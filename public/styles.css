@@ -353,6 +353,7 @@ main { flex: 1; }
 .result-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
 .share-panel { flex-basis: 100%; padding: 14px 16px; border-radius: 12px; background: var(--brand-tint); font-size: 14px; }
 .share-panel .error { margin-top: 8px; }
+.action-error { flex-basis: 100%; margin-top: 0; font-size: 14px; }
 .share-buttons { display: flex; gap: 8px; margin-top: 12px; }
 .arch > p { font-size: 13.5px; margin-bottom: 12px; }
 .arch-grid { display: grid; gap: 12px; }
