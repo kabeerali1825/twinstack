@@ -1,5 +1,5 @@
 {
   "functions": {
-    "api/index.py": { "maxDuration": 60, "includeFiles": "{app,data}/**" }
+    "api/index.py": { "maxDuration": 300, "includeFiles": "{app,data}/**" }
   }
 }

@@ -5,6 +5,7 @@ Code builds a numbered menu of real meters from the Retail Prices API; the LLM o
 and quantities, so it can't invent a SKU and never does price math.
 """
 import re
+from concurrent.futures import ThreadPoolExecutor
 from typing import Literal
 
 from pydantic import BaseModel
@@ -228,7 +229,8 @@ def run(state: RunState) -> None:
     if not todo:
         return
     comps = {c.id: c for c in state.components}
-    menus = {o.id: menu(o, comps[o.component_id].region) for o in todo}
+    with ThreadPoolExecutor(max_workers=5) as pool:  # one price-list download per option; 9 in a row took ~14 s
+        menus = dict(zip([o.id for o in todo], pool.map(lambda o: menu(o, comps[o.component_id].region), todo)))
     state.log("Pricer", "tool", f"Fetched live price meters for {len(todo)} options",
               {o.id: len(menus[o.id]) for o in todo})
 

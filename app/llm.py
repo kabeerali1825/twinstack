@@ -43,7 +43,7 @@ def _client() -> OpenAI:
     return OpenAI(
         api_key=os.environ["LITELLM_API_KEY"],
         base_url=os.environ["LITELLM_BASE_URL"],
-        max_retries=4,
+        max_retries=2,  # 3 tries x 90 s stays inside Vercel's 300 s limit, so a hung call is an error, not a 504
         timeout=90,
     )
 
