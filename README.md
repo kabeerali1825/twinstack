@@ -27,11 +27,49 @@ ruled it out.
 
 ## How it works
 
+**System.** The browser drives each run one step at a time and keeps the run state, so a refresh resumes where it
+stopped and no request runs long. All AI calls go through the LiteLLM gateway, server-side only; every price comes
+from the public Azure Retail Prices API.
+
+```mermaid
+flowchart LR
+  browser["Browser<br/>keeps run state"]
+  subgraph vercel["Vercel (Python function)"]
+    direction TB
+    frontend["Static frontend<br/>HTML + vanilla JS"]
+    api["FastAPI step API<br/>one request per step"]
+    agents["Orchestrator + agents<br/>code does the math"]
+    data["Data files<br/>limits, snapshots, demos"]
+    api --> agents --> data
+  end
+  redis[("Upstash Redis<br/>shared samples")]
+  llm["LiteLLM gateway<br/>Sonnet + Haiku"]
+  prices["Azure Retail Prices API<br/>live, every region"]
+  browser --> frontend
+  browser --> api
+  api --> redis
+  agents --> llm
+  agents --> prices
 ```
-diagram | text -> Diagram Reader / Parser -> Workload Profiler -> YOU CONFIRM (+ answer its questions)
-  -> Pricer -> Region Scout -> Service Swap -> Pricer -> Region Scout -> Skeptic (sends work back, max 2 rounds)
-  -> Judge -> Total Cost -> Pricing Model -> Plain Chat -> 3 plans
+
+**Agent pipeline.** Each box is one step (one request). The Skeptic can send work back to Service Swap up to twice.
+
+```mermaid
+flowchart LR
+  read["Read input<br/>Sonnet or Haiku"] --> profiler["Workload Profiler<br/>Haiku"] --> confirm["You confirm<br/>human checkpoint"]
+  confirm --> pricer["Pricer<br/>Sonnet + code"] --> scout["Region Scout<br/>code only"] --> swap["Service Swap<br/>Sonnet"] --> skeptic["Skeptic<br/>Sonnet + code"]
+  skeptic -. "max 2 reworks" .-> swap
+  skeptic --> judge["Judge<br/>Sonnet + code"] --> effort["Total Cost<br/>Haiku + code"] --> model["Pricing Model<br/>code only"] --> plain["Plain chat<br/>Sonnet, no tools"] --> plans(["3 plans"])
+  classDef ai fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+  classDef code fill:#E1F5EE,stroke:#0F6E56,color:#085041
+  classDef human fill:#F1EFE8,stroke:#5F5E5A,color:#444441
+  class read,profiler,pricer,swap,skeptic,judge,effort,plain ai
+  class scout,model code
+  class confirm,plans human
 ```
+
+Purple steps use an AI model, green steps are code only, gray is you. After a rework, the new alternatives go
+through the Pricer and Region Scout again before the Skeptic sees them.
 
 | Agent | Model | Job |
 |---|---|---|
