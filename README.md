@@ -85,6 +85,31 @@ licences included), and each line compared with ArchTwin's price for it.
 - **To repeat the check:** the calculator pre-selects 3-year reservations and Azure Hybrid Benefit for some products
   (SQL Database, for one); switch them to pay-as-you-go to compare with "today" prices.
 
+## Live check: a 9-component architecture end to end
+
+Larger inputs are the slowest runs, so this one was run on the live app on 28 Nov 2026 (answers to the confirm-step
+questions left at "Not sure"):
+
+> Line-of-business app in East US. Azure App Service P1v3 Linux web app, 1 instance. Two Azure SQL Databases: General
+> Purpose 4 vCore with 200 GB, and General Purpose 2 vCore with 100 GB. A Storage Account queue, under 1 million
+> messages a month. Azure Batch with a pool of 2 Standard_D4s_v5 VMs running in business hours. Azure Functions
+> Premium EP1 processing the queue. Power BI Embedded A1 for a dashboard viewed by 10-100 users. Key Vault for
+> secrets. Azure Cosmos DB with 400 RU/s provisioned for reporting. Data must stay in the US.
+
+| Check | Result |
+|---|---|
+| Components read / regions searched | 9 / 9 US regions |
+| Step requests (one per agent step, incl. one Skeptic rework round) | 17, all succeeded |
+| Slowest step request | 17.7 s (Vercel's limit is 300 s) |
+| Options that couldn't be priced | none |
+| Today → Cheapest / Balanced / Safest | $2,449.59 → $1,265.60 (−48%) / $1,790.61 (−27%) / $2,244.61 (−8%) |
+| AI calls and cost | 12 calls, $0.26 |
+
+Two problems this run found earlier were fixed first: the step after the confirm screen ran past the 60 s limit
+`vercel.json` used to set (now 300 s; price lists are also downloaded in parallel), and Service Swap proposed Power BI
+Pro, a per-user Microsoft 365 licence with no Azure meter to price it (it now proposes only Azure-billed options, so
+Power BI Embedded A1 keeps no alternative: it's the smallest size).
+
 ## Run locally
 
 ```
