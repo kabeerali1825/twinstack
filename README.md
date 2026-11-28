@@ -110,6 +110,51 @@ Two problems this run found earlier were fixed first: the step after the confirm
 Pro, a per-user Microsoft 365 licence with no Azure meter to price it (it now proposes only Azure-billed options, so
 Power BI Embedded A1 keeps no alternative: it's the smallest size).
 
+## Scenario tests (28 Nov 2026)
+
+Every input type, region group and user flow was run end to end before submission. "Live" means the deployed app;
+"local" means the same code on a dev machine with the same models and live Azure prices (used where the live
+app's per-visitor run limit would have slowed testing).
+
+**Inputs and regions**
+
+| Input | Region group (regions searched) | Where | Today → Cheapest / Balanced / Safest |
+|---|---|---|---|
+| Text, example AKS app | EU (8) | live | $1,762.67 → $328.45 / $730.08 / $970.98 |
+| Diagram image, Contoso sample | EU (8) | live | $4,925.33 → $889.32 / $1,467.63 / $1,618.86 |
+| Text, 9 components (see above) | US (9) | live | $2,449.59 → $1,265.60 / $1,790.61 / $2,244.61 |
+| ARM template, 12 resources, Southeast Asia | Asia Pacific (7) | live | $1,791.20 → $722.05 / $1,330.42 / $1,740.83 |
+| Text, serverless SQL, Australia East | Australia (2) | live | $869.81 → $128.15 / $262.21 / $418.28 |
+| Text, web shop in Switzerland North | Europe (12) | local | $805.78 → $161.68 / $381.00 / $662.84 |
+| Text, AKS + PostgreSQL in UK South | UK (2) | local | $1,205.15 → $529.06 / $839.14 / $1,156.97 |
+| Text, VMs + SQL Business Critical in Canada | Canada (2) | local | $2,672.08 → $448.78 / $597.12 / $1,838.07 |
+| Mermaid, event pipeline in UK South | UK (2) | local | $302.82 → $86.71 / $125.09 / $238.68 |
+| draw.io, `tests/fixtures/formats/shop.drawio` | EU (8) | local | $701.94 → $193.99 / $368.49 / $442.06 |
+| Bicep, `tests/fixtures/formats/api.bicep` | EU (8) | local | $1,286.92 → $406.01 / $655.87 / $1,028.50 |
+
+**User flows (live)**
+
+| Flow | Checked |
+|---|---|
+| Confirm screen | Changed a count (3 → 4 nodes), added a component, answered all 3 questions, switched EU → Europe: all used in pricing |
+| Refresh mid-run | The same run resumed from Region Scout and finished |
+| Share as a sample | In-page confirm (no browser dialogs); the result is first on the home page without a refresh |
+| Results page | 3 plan tabs (totals add up), meter IDs in expanded rows, architecture diagrams, commitments, people cost, plain-chat comparison, rejections with Microsoft Learn links, agent log |
+| Downloads | Markdown report (8 sections, 28 meter IDs); PDF (6 A4 pages) |
+| Home page | Sample cards and `?demo=` links, recently shared list, no console errors |
+| Bad input | Empty or too-short text, non-image upload, pricing before confirming: each refused with a clear message |
+| Phone (375 px) and dark mode | Home and results fit without sideways scrolling; both themes render |
+
+Bugs these tests found were fixed before submission: requests past Vercel's time limit on large inputs, a race when
+runs start at the same moment, per-user licences proposed as alternatives, serverless SQL charged a separate
+licence, zone-redundancy rates applied when zone redundancy was off, a template's SQL max size not read, and
+Application Gateway v2 fixed cost and capacity units.
+
+**Known limits.** The per-visitor run limit is counted per server instance, so it's a soft limit; the hard guard is
+the spend stop (`SPEND_STOP_USD`), read from the gateway. Usage an input doesn't state (storage size, traffic, OS
+disks) is left unpriced and out of the plans rather than guessed, and the log says so. Plans can differ between runs
+of the same input, since the AI proposes the alternatives; every price is still a live Azure meter.
+
 ## Run locally
 
 ```
