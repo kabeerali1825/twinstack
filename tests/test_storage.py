@@ -38,6 +38,17 @@ def test_general_purpose_zone_redundant_and_postgres_ha():
                                no_ha, 128, 1, "northeurope").qty == 128
 
 
+@pytest.mark.parametrize("details, on", [
+    ("General Purpose, zone redundant, 250 GB", True), ("Flexible Server, zone-redundant HA", True),
+    ("zoneRedundant true", True),
+    ("GP_Gen5, 4 vCores; zoneRedundant false", False),  # seen from an ARM template
+    ("max size 100 GB, zone redundancy disabled.", False),  # seen from the same template on a re-run
+    ("not zone redundant", False), ("no zone redundancy", False), ("non-zone-redundant", False), ("4 vCore", False),
+])
+def test_zone_redundancy_reading(details, on):
+    assert pricer._zone_redundant(details) is on
+
+
 def test_size_parsing_and_unknown_services():
     assert pricer._stated_gb("General Purpose, 4 vCore") is None
     # Seen in a recording: the memory size was read as the data size.

@@ -96,11 +96,13 @@ def chat(messages: list[dict], usage, *, smart: bool = False, max_tokens: int = 
     # The gateway enables extended thinking by default; on structured tasks it can spend the whole
     # max_tokens budget thinking and return empty content, so it's switched off. Models differ in how:
     # Haiku takes "disabled", Sonnet 5.5 asks for "between_tools" (and says so in a 400 error).
+    sent = _thinking_off.get(model, "disabled")
     try:
         text, cost = _create(model=model, messages=messages, max_tokens=max_tokens,
-                             extra_body={"thinking": {"type": _thinking_off.get(model, "disabled")}})
+                             extra_body={"thinking": {"type": sent}})
     except BadRequestError as e:
-        if "between_tools" not in str(e) or _thinking_off.get(model) == "between_tools":
+        # Judge by what THIS request sent: a parallel request may have switched the shared setting meanwhile.
+        if "between_tools" not in str(e) or sent == "between_tools":
             raise
         _thinking_off[model] = "between_tools"
         text, cost = _create(model=model, messages=messages, max_tokens=max_tokens,

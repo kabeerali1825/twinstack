@@ -83,8 +83,9 @@ MERMAID_HINT = ("\nThe description is a Mermaid diagram: node labels name the co
 FORMAT_NAMES = {"drawio": "draw.io diagram", "arm": "ARM template", "bicep": "Bicep file"}
 FORMAT_HINT = ("\nThe description was extracted by code from a {name}: every resource, SKU, count and location in it "
                "is exactly as written. Map each Azure resource to its billing service and copy SKUs and counts as "
-               "given. Use parameter defaults where values refer to parameters. Skip resources that are free or not "
-               "billed on their own (resource groups, NSGs, route tables, role assignments, diagnostic settings), "
+               "given, and put a database's max size in its details (it's the billed storage). Use parameter defaults "
+               "where values refer to parameters. Skip resources that are free or not billed on their own (resource "
+               "groups, virtual networks and subnets, NSGs, route tables, role assignments, diagnostic settings), "
                "and resources billed through a parent: web apps and function apps (Microsoft.Web/sites) are billed "
                "by their App Service plan (Microsoft.Web/serverfarms), so list the plan only; databases in an elastic "
                "pool are billed by the pool.")

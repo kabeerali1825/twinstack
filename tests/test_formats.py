@@ -32,6 +32,16 @@ def test_arm_keeps_exact_skus_and_settings():
     assert "Microsoft.Cache/redis" in s and "properties.sku name=Standard, family=C, capacity=1" in s
 
 
+def test_sql_max_size_is_kept_in_gb():  # a template's SQL size was dropped, so its storage went unpriced
+    arm = ('{"$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#", "resources": '
+           '[{"type": "Microsoft.Sql/servers/databases", "name": "db", "sku": {"name": "GP_Gen5", "capacity": 4}, '
+           '"properties": {"maxSizeBytes": 107374182400}}]}')
+    assert "max size 100 GB" in formats.summarize(arm, "arm")
+    bicep = ("resource db 'Microsoft.Sql/servers/databases@2023-05-01-preview' = {\n  name: 'db'\n"
+             "  properties: {\n    maxSizeBytes: 268435456000\n  }\n}\n")
+    assert "max size 250 GB" in formats.summarize(bicep, "bicep")
+
+
 def test_bicep_extracts_resources_skus_and_node_pools():
     s = formats.summarize(read("api.bicep"), "bicep")
     assert "Microsoft.ContainerService/managedClusters (aks)" in s and "vmSize='Standard_D4s_v5'" in s

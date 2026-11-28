@@ -94,6 +94,10 @@ def _drawio(text: str) -> str:
     return "\n".join(lines)
 
 
+def _max_size(size_bytes: float) -> str:
+    return f"max size {size_bytes / 1024 ** 3:g} GB"
+
+
 # ---------- ARM ----------
 def _resources(items: list, parent: str = "") -> list[dict]:
     out = []
@@ -124,6 +128,8 @@ def _arm_line(r: dict) -> str:
     for key in ("highAvailability", "zoneRedundant", "storage", "capacity", "storageProfile", "accessTier"):
         if key in props and isinstance(props[key], (str, int, float, dict)):
             bits.append(f"{key} {json.dumps(props[key])[:120]}")
+    if isinstance(props.get("maxSizeBytes"), (int, float)):  # SQL vCore storage is billed on this configured size
+        bits.append(_max_size(props["maxSizeBytes"]))
     if r.get("copy"):
         bits.append(f"copies {r['copy'].get('count')}")
     return "- " + "; ".join(str(b) for b in bits)
@@ -143,7 +149,7 @@ def _arm(text: str) -> str:
 # ---------- Bicep ----------
 _RES = re.compile(r"^\s*resource\s+(\w+)\s+'([\w.]+/[\w./]+)@[\w-]+'\s*=\s*(?:if\s*\([^)]*\)\s*)?(\[?\s*for[^:]*:)?\s*\{", re.M)
 _KEYS = re.compile(r"^\s*(name|location|kind|tier|family|capacity|vmSize|count|accessTier|mode|"
-                   r"highAvailability|zoneRedundant|storageSizeGB)\s*:\s*(.+?)\s*$", re.M)
+                   r"highAvailability|zoneRedundant|storageSizeGB|maxSizeBytes)\s*:\s*(.+?)\s*$", re.M)
 
 
 def _block(text: str, start: int) -> str:
@@ -161,7 +167,7 @@ def _bicep(text: str) -> str:
     for m in _RES.finditer(text):
         body = _block(text, m.end() - 1)
         sku = re.search(r"\bsku\s*:\s*\{(.*?)\}", body, re.S)
-        kv = [f"{k}={v}" for k, v in _KEYS.findall(body)[:12]]
+        kv = [_max_size(int(v)) if k == "maxSizeBytes" and v.isdigit() else f"{k}={v}" for k, v in _KEYS.findall(body)[:12]]
         lines.append(f"- {m[2]} ({m[1]})" + (" [loop]" if m[3] else "") + (": " + "; ".join(kv) if kv else "")
                      + (f"; sku {{{' '.join(sku[1].split())}}}" if sku else ""))
     if params:
