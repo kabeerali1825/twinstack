@@ -81,6 +81,7 @@ async function api(path, body) {
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
     const d = data.detail;
+    if (r.status === 504) throw new Error("This step took too long and was stopped. Retry it; it usually goes through the second time.");
     throw new Error(Array.isArray(d) ? d.map((x) => x.msg.replace(/^Value error, /, "")).join("; ") : d || `Request failed (${r.status})`);
   }
   return data;
