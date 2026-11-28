@@ -172,10 +172,19 @@ def _license_for(pick: MeterPick, option: Option) -> MeterPick | None:
                      global_meter=True, scope="global")
 
 
+ZONE = re.compile(r"zone[- ]?redundan", re.I)
+ZONE_OFF = re.compile(r"\b(no|not|non|without)[- ]zone|zone[- ]?redundan\w*\W{0,3}(false|disabled|off|no)\b", re.I)
+
+
+def _zone_redundant(details: str) -> bool:
+    """'zone-redundant HA' -> True; 'zoneRedundant false', 'zone redundancy disabled', 'not zone redundant' -> False."""
+    return bool(ZONE.search(details or "")) and not ZONE_OFF.search(details or "")
+
+
 def _unstated_zone_redundancy(o: Option) -> str:
-    """Drops SQL 'Zone Redundancy' meters when the details don't mention it: priced as described, and seen picked
+    """Drops SQL 'Zone Redundancy' meters unless the details turn it on: priced as described, and seen picked
     as a 'placeholder' the model meant to remove. Returns the dropped meter names."""
-    if "zone redundan" in o.details.lower() or "zone-redundan" in o.details.lower():
+    if _zone_redundant(o.details):
         return ""
     zr = [m for m in o.meters if m.service == "SQL Database" and m.meter.startswith("Zone Redundancy")]
     o.meters = [m for m in o.meters if m not in zr]
@@ -201,7 +210,7 @@ def _storage_meter(pick: MeterPick, details: str) -> tuple[str, str, str, int] |
     """(product, sku, meter, copies) of the per-GB data storage billed next to this database compute meter.
     ponytail: SQL Database vCore General Purpose / Business Critical and PostgreSQL / MySQL Flexible Server only."""
     d = details.lower()
-    zone = "zone redundan" in d and "not zone" not in d and "no zone" not in d
+    zone = _zone_redundant(details)
     if pick.service == "SQL Database" and " - Compute" in pick.product:
         tier = next((t for t in ("General Purpose", "Business Critical") if t in pick.product), None)
         if not tier:
