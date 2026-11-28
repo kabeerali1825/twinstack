@@ -172,6 +172,16 @@ def _license_for(pick: MeterPick, option: Option) -> MeterPick | None:
                      global_meter=True, scope="global")
 
 
+def _unstated_zone_redundancy(o: Option) -> str:
+    """Drops SQL 'Zone Redundancy' meters when the details don't mention it: priced as described, and seen picked
+    as a 'placeholder' the model meant to remove. Returns the dropped meter names."""
+    if "zone redundan" in o.details.lower() or "zone-redundan" in o.details.lower():
+        return ""
+    zr = [m for m in o.meters if m.service == "SQL Database" and m.meter.startswith("Zone Redundancy")]
+    o.meters = [m for m in o.meters if m not in zr]
+    return ", ".join(m.meter for m in zr)
+
+
 SIZE = re.compile(r"(\d+(?:\.\d+)?)\s*(GB|GiB|TB|TiB)\b", re.I)
 NO_HA = re.compile(r"\b(no|not|without)\b[^,.;]{0,20}\b(ha|high availability|standby)\b", re.I)
 HA = re.compile(r"\b(ha|high availability|standby)\b", re.I)
@@ -278,7 +288,10 @@ def run(state: RunState) -> None:
             else:
                 state.log("Pricer", "warn", f"{o.id}: dropped duplicate {m.meter} from '{m.product}'")
         o.meters = list(merged.values())
-        if o.meters and not any("License" in m.product for m in o.meters):
+        if dropped := _unstated_zone_redundancy(o):
+            state.log("Pricer", "warn", f"{o.id}: dropped {dropped}: zone redundancy isn't in the details")
+        serverless = any("Serverless" in m.product for m in o.meters)  # its price includes the SQL license
+        if o.meters and not serverless and not any("License" in m.product for m in o.meters):
             licenses = {}
             for m in o.meters:
                 if (lic := _license_for(m, o)) and lic.qty > licenses.get(lic.product, lic).qty - 1e-9:
